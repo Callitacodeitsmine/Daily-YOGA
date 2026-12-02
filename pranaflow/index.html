@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PranaFlow — Guided Yoga & Mobility Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Lora & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js for gentle acoustic chime fallback -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sand: '#F7F5F0',
+                        sandDark: '#EBE6DC',
+                        sage: '#3D5A45',
+                        sageDark: '#2A3F30',
+                        sageLight: '#E6EDE8',
+                        terracotta: '#C86D51',
+                        terracottaDark: '#B05A3F',
+                        charcoal: '#242926',
+                        muted: '#646E68'
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        serif: ['"Lora"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom smooth scrollbars & organic animations */
+        body {
+            background-color: #F7F5F0;
+            color: #242926;
+            overflow-x: hidden;
+        }
+
+        .progress-ring__circle {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        @keyframes pulse-breathe {
+            0%, 100% { transform: scale(1); opacity: 0.35; }
+            50% { transform: scale(1.18); opacity: 0.7; }
+        }
+
+        .breathe-circle {
+            animation: pulse-breathe 6s ease-in-out infinite;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F7F5F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5CE;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3D5A45;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-sage selection:text-white min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-sand/90 backdrop-blur-md border-b border-sandDark">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchView('studio')">
+                <div class="w-10 h-10 rounded-2xl bg-sage text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="flower-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-serif font-semibold text-xl tracking-tight text-charcoal">PranaFlow</span>
+                    <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-muted ml-2 border-l border-sandDark pl-2">Guided Studio</span>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center gap-1 sm:gap-2 bg-sandDark/60 p-1 rounded-2xl">
+                <button onclick="switchView('studio')" id="nav-studio" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-sage shadow-sm flex items-center gap-2">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                    <span>Practice</span>
+                </button>
+                <button onclick="switchView('library')" id="nav-library" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all text-muted hover:text-charcoal flex items-center gap-2">
+                    <i data-lucide="grid" class="w-4 h-4"></i>
+                    <span>18 Poses</span>
+                </button>
+                <button onclick="switchView('builder')" id="nav-builder" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all text-muted hover:text-charcoal flex items-center gap-2">
+                    <i data-lucide="list-plus" class="w-4 h-4"></i>
+                    <span class="hidden xs:inline">Custom</span> Flow
+                    <span id="queue-badge" class="bg-terracotta text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">6</span>
+                </button>
+            </nav>
+
+            <!-- GitHub Pages Deploy Action -->
+            <button onclick="toggleDeployModal(true)" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-charcoal hover:bg-sage text-white text-xs sm:text-sm font-medium transition-colors shadow-sm">
+                <i data-lucide="github" class="w-4 h-4"></i>
+                <span class="hidden md:inline">GitHub Pages Setup</span>
+                <span class="md:hidden">Deploy</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: ACTIVE PRACTICE STUDIO                            -->
+        <!-- ========================================================= -->
+        <section id="view-studio" class="space-y-6">
+            
+            <!-- Quick Curated Flow Selector Bar -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-sandDark/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-terracotta">Curated Sequences</span>
+                    <h2 class="font-serif text-lg sm:text-xl font-medium text-charcoal mt-0.5" id="active-routine-title">Full Body Mobility & Strength Flow</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2" id="preset-buttons">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Main Stage: Video/Visualizer + Timer Controls -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Left Column: Video & Guided Pose Stage (8 Cols) -->
+                <div class="lg:col-span-8 bg-white rounded-3xl overflow-hidden shadow-sm border border-sandDark/80 flex flex-col">
+                    
+                    <!-- Video Container -->
+                    <div class="relative w-full aspect-video bg-charcoal overflow-hidden flex items-center justify-center group">
+                        
+                        <!-- Real HTML5 Video Element pointing to ./assets/act_*.mp4 -->
+                        <video id="pose-video" class="w-full h-full object-contain bg-black hidden" playsinline muted loop></video>
+
+                        <!-- Graceful Fallback Visual Stage (Shown when video file isn't uploaded yet or in preview) -->
+                        <div id="video-fallback" class="absolute inset-0 bg-gradient-to-br from-[#27382D] via-[#344B3C] to-[#1E2B23] flex flex-col items-center justify-center p-6 text-center text-white">
+                            <!-- Breathing Ambient Rings -->
+                            <div class="absolute w-64 h-64 rounded-full bg-sageLight/10 breathe-circle pointer-events-none"></div>
+                            <div class="absolute w-44 h-44 rounded-full bg-terracotta/20 breathe-circle pointer-events-none" style="animation-delay: -3s;"></div>
+                            
+                            <div class="relative z-10 max-w-md flex flex-col items-center">
+                                <div id="fallback-icon-box" class="w-20 h-20 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center mb-4 shadow-lg">
+                                    <i data-lucide="sparkles" class="w-9 h-9 text-sand"></i>
+                                </div>
+                                <span id="fallback-badge" class="px-3 py-1 rounded-full text-[11px] font-medium tracking-wider uppercase bg-white/10 text-sand/90 mb-2">
+                                    Preview Mode • Ready for GitHub Assets
+                                </span>
+                                <h3 id="fallback-pose-name" class="font-serif text-2xl sm:text-3xl font-medium text-white mb-2">Cat and Cow Pose</h3>
+                                <p id="fallback-file-hint" class="text-xs text-sand/70 font-mono bg-black/25 px-3 py-1.5 rounded-lg">
+                                    Expected file: ./assets/act_catandcowpose.mp4
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Transition Overlay Banner -->
+                        <div id="transition-overlay" class="hidden absolute inset-0 z-20 bg-sageDark/90 backdrop-blur-md flex flex-col items-center justify-center text-white p-6 text-center">
+                            <span class="text-xs uppercase tracking-widest text-terracotta font-bold mb-2">Up Next — Get Ready</span>
+                            <h3 id="next-pose-title" class="font-serif text-2xl sm:text-4xl font-semibold mb-4">Dolphin Plank Pose</h3>
+                            <div class="w-20 h-20 rounded-full border-4 border-terracotta flex items-center justify-center text-3xl font-bold" id="transition-countdown">
+                                5
+                            </div>
+                            <button onclick="skipTransition()" class="mt-6 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-medium transition">
+                                Start Immediately
+                            </button>
+                        </div>
+
+                        <!-- Session Complete Overlay -->
+                        <div id="complete-overlay" class="hidden absolute inset-0 z-20 bg-charcoal/95 backdrop-blur-md flex flex-col items-center justify-center text-white p-6 text-center">
+                            <div class="w-16 h-16 rounded-full bg-sage text-white flex items-center justify-center mb-4">
+                                <i data-lucide="check" class="w-8 h-8"></i>
+                            </div>
+                            <span class="text-xs uppercase tracking-widest text-terracotta font-bold mb-1">Namaste</span>
+                            <h3 class="font-serif text-3xl font-semibold mb-2">Practice Complete</h3>
+                            <p class="text-sm text-sand/80 max-w-md mb-6">You completed all poses in your sequence. Take a deep breath and carry this stillness with you.</p>
+                            <button onclick="restartSession()" class="px-6 py-3 rounded-2xl bg-terracotta hover:bg-terracottaDark text-white font-semibold text-sm transition shadow-lg">
+                                Practice Again
+                            </button>
+                        </div>
+
+                        <!-- Top Floating Status Pills -->
+                        <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+                            <span id="stage-step-pill" class="px-3 py-1.5 rounded-xl bg-black/50 backdrop-blur-md text-white text-xs font-medium">
+                                Pose 1 of 6
+                            </span>
+                            <span id="media-status-pill" class="px-3 py-1.5 rounded-xl bg-black/50 backdrop-blur-md text-sand/90 text-xs flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                <span>Simulated Media</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Pose Details & Alignment Cues -->
+                    <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <span id="current-pose-category" class="px-2.5 py-0.5 rounded-lg bg-sageLight text-sage text-xs font-semibold">Spine & Core</span>
+                                    <span id="current-pose-difficulty" class="px-2.5 py-0.5 rounded-lg bg-sand text-muted text-xs font-medium">All Levels</span>
+                                    <span id="current-pose-side" class="hidden px-2.5 py-0.5 rounded-lg bg-terracotta/15 text-terracotta text-xs font-semibold">Right Side</span>
+                                </div>
+                                <h1 id="current-pose-name" class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal">Cat and Cow Pose</h1>
+                            </div>
+                            <div class="text-xs text-muted font-mono bg-sand px-3 py-2 rounded-xl border border-sandDark">
+                                <div>Video: <span id="meta-video-file" class="text-charcoal font-semibold">act_catandcowpose.mp4</span></div>
+                                <div>Audio: <span id="meta-audio-file" class="text-charcoal font-semibold">act_catandcowpose_start.ogg</span></div>
+                            </div>
+                        </div>
+
+                        <p id="current-pose-desc" class="text-sm sm:text-base text-muted leading-relaxed">
+                            Begin on hands and knees in a tabletop position. Inhale as you drop your belly, lift your gaze and tailbone (Cow). Exhale as you round your spine toward the ceiling and tuck your chin (Cat).
+                        </p>
+
+                        <!-- Breathing / Alignment Tip -->
+                        <div class="bg-sand/80 rounded-2xl p-3.5 flex items-start gap-3 border border-sandDark/60">
+                            <i data-lucide="wind" class="w-5 h-5 text-sage shrink-0 mt-0.5"></i>
+                            <div class="text-xs sm:text-sm text-charcoal/90">
+                                <span class="font-semibold text-sage">Focus Cue:</span>
+                                <span id="current-pose-cue">Synchronize each spinal articulation with a slow, full 4-second inhale and 4-second exhale.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Timer Ring, Controls & Queue (4 Cols) -->
+                <div class="lg:col-span-4 space-y-6">
+                    
+                    <!-- Timer & Transport Controls Card -->
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-sandDark/80 flex flex-col items-center">
+                        
+                        <!-- Circular SVG Timer -->
+                        <div class="relative w-48 h-48 flex items-center justify-center my-2">
+                            <svg class="w-full h-full" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="52" fill="none" stroke="#EBE6DC" stroke-width="7" />
+                                <circle id="timer-ring" class="progress-ring__circle" cx="60" cy="60" r="52" fill="none" stroke="#3D5A45" stroke-width="7" stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="0" />
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="timer-display" class="font-serif text-4xl font-semibold text-charcoal tracking-tight">00:45</span>
+                                <span id="timer-state-label" class="text-xs uppercase tracking-widest text-muted mt-1 font-medium">Ready</span>
+                            </div>
+                        </div>
+
+                        <!-- Main Play / Prev / Next Controls -->
+                        <div class="flex items-center justify-center gap-4 mt-4 w-full">
+                            <button onclick="prevPose()" title="Previous Pose" class="p-3.5 rounded-2xl bg-sand hover:bg-sandDark text-charcoal transition active:scale-95">
+                                <i data-lucide="skip-back" class="w-5 h-5"></i>
+                            </button>
+
+                            <button onclick="togglePlayPause()" id="play-pause-btn" class="flex-1 py-4 px-6 rounded-2xl bg-sage hover:bg-sageDark text-white font-semibold text-base shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+                                <i data-lucide="play" id="play-pause-icon" class="w-5 h-5 fill-current"></i>
+                                <span id="play-pause-text">Start Flow</span>
+                            </button>
+
+                            <button onclick="nextPose()" title="Next Pose" class="p-3.5 rounded-2xl bg-sand hover:bg-sandDark text-charcoal transition active:scale-95">
+                                <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Session Settings (Duration, Transition, Voice Cue) -->
+                        <div class="w-full mt-6 pt-5 border-t border-sandDark space-y-3.5">
+                            <!-- Pose Duration Selector -->
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-muted font-medium flex items-center gap-1.5">
+                                    <i data-lucide="clock" class="w-4 h-4 text-sage"></i> Hold Duration
+                                </span>
+                                <div class="flex bg-sand p-1 rounded-xl">
+                                    <button onclick="setPoseDuration(30)" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal" data-sec="30">30s</button>
+                                    <button onclick="setPoseDuration(45)" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sage shadow-sm" data-sec="45">45s</button>
+                                    <button onclick="setPoseDuration(60)" class="dur-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal" data-sec="60">60s</button>
+                                </div>
+                            </div>
+
+                            <!-- Transition Rest Selector -->
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-muted font-medium flex items-center gap-1.5">
+                                    <i data-lucide="hourglass" class="w-4 h-4 text-sage"></i> Transition Prep
+                                </span>
+                                <div class="flex bg-sand p-1 rounded-xl">
+                                    <button onclick="setTransitionDuration(0)" class="trans-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal" data-sec="0">Off</button>
+                                    <button onclick="setTransitionDuration(5)" class="trans-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sage shadow-sm" data-sec="5">5s</button>
+                                    <button onclick="setTransitionDuration(10)" class="trans-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal" data-sec="10">10s</button>
+                                </div>
+                            </div>
+
+                            <!-- Audio Voiceover Toggle -->
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-muted font-medium flex items-center gap-1.5">
+                                    <i data-lucide="volume-2" class="w-4 h-4 text-sage"></i> Voiceover (.ogg)
+                                </span>
+                                <button onclick="toggleAudioCues()" id="audio-toggle-btn" class="px-3 py-1.5 rounded-xl bg-sageLight text-sage text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <span id="audio-toggle-label">Enabled</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Up Next Sequence Queue -->
+                    <div class="bg-white rounded-3xl p-5 shadow-sm border border-sandDark/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-serif font-semibold text-base text-charcoal">Session Sequence</h3>
+                            <span id="total-time-badge" class="text-xs font-medium text-muted bg-sand px-2.5 py-1 rounded-lg">~5 mins</span>
+                        </div>
+                        <div id="studio-queue-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: ALL 18 POSES LIBRARY                              -->
+        <!-- ========================================================= -->
+        <section id="view-library" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-terracotta">Complete Archive</span>
+                    <h2 class="font-serif text-2xl sm:text-3xl font-semibold text-charcoal mt-1">All 18 Yoga & Mobility Poses</h2>
+                    <p class="text-sm text-muted mt-1">Mapped directly to your <code class="text-xs bg-sandDark px-1.5 py-0.5 rounded">New fol.zip</code> video and audio assets.</p>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="flex flex-wrap gap-2" id="library-filters">
+                    <button onclick="filterLibrary('All')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-sage text-white shadow-sm" data-cat="All">All (18)</button>
+                    <button onclick="filterLibrary('Spine & Mobility')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark" data-cat="Spine & Mobility">Spine & Mobility</button>
+                    <button onclick="filterLibrary('Core & Strength')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark" data-cat="Core & Strength">Core & Strength</button>
+                    <button onclick="filterLibrary('Lower Body')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark" data-cat="Lower Body">Lower Body</button>
+                    <button onclick="filterLibrary('Upper Body & Wrists')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark" data-cat="Upper Body & Wrists">Upper Body & Wrists</button>
+                    <button onclick="filterLibrary('Restorative')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark" data-cat="Restorative">Restorative</button>
+                </div>
+            </div>
+
+            <!-- Poses Grid -->
+            <div id="library-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: CUSTOM ROUTINE BUILDER                            -->
+        <!-- ========================================================= -->
+        <section id="view-builder" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-sandDark/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-terracotta">Personalize Practice</span>
+                    <h2 class="font-serif text-2xl font-semibold text-charcoal mt-0.5">Custom Flow Builder</h2>
+                    <p class="text-sm text-muted">Add, reorder, or remove poses to design your ideal practice sequence.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="clearCustomQueue()" class="px-4 py-2.5 rounded-xl border border-sandDark text-muted hover:text-charcoal text-xs font-semibold transition">
+                        Clear All
+                    </button>
+                    <button onclick="startCustomFlow()" class="px-5 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        <span>Practice Custom Flow</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Available Poses to Add -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sandDark/80">
+                    <h3 class="font-serif font-semibold text-lg text-charcoal mb-4">Available Poses (Click + to Add)</h3>
+                    <div id="builder-available-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+
+                <!-- Right: Your Active Sequence -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-sandDark/80 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-serif font-semibold text-lg text-charcoal">Your Sequence Order</h3>
+                        <span id="builder-count-label" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-sageLight text-sage">6 Poses</span>
+                    </div>
+                    <div id="builder-selected-list" class="space-y-2.5 flex-1 max-h-[540px] overflow-y-auto pr-1">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Hidden Audio Elements for Voiceovers & Session Chimes -->
+    <audio id="pose-audio" preload="auto"></audio>
+    <audio id="end-audio" preload="auto"></audio>
+
+    <!-- ========================================================= -->
+    <!-- GITHUB PAGES DEPLOYMENT GUIDE MODAL                       -->
+    <!-- ========================================================= -->
+    <div id="deploy-modal" class="hidden fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-sandDark p-6 sm:p-8 space-y-6">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-charcoal text-white flex items-center justify-center">
+                        <i data-lucide="github" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-xl sm:text-2xl font-semibold text-charcoal">Deploy to GitHub Pages</h3>
+                        <p class="text-xs sm:text-sm text-muted">Zero build tools required — static HTML + your ZIP media</p>
+                    </div>
+                </div>
+                <button onclick="toggleDeployModal(false)" class="p-2 rounded-xl bg-sand hover:bg-sandDark text-charcoal transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Step-by-step instructions -->
+            <div class="space-y-4 text-sm text-charcoal/90">
+                <div class="bg-sand rounded-2xl p-4 border border-sandDark">
+                    <h4 class="font-semibold text-charcoal mb-2 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-sage text-white text-xs flex items-center justify-center">1</span>
+                        Organize your repository folder structure
+                    </h4>
+                    <p class="text-xs text-muted mb-3">Extract <code class="bg-white px-1.5 py-0.5 rounded border border-sandDark">New fol.zip</code> and place all 38 <code class="bg-white px-1.5 py-0.5 rounded border border-sandDark">.mp4</code> and <code class="bg-white px-1.5 py-0.5 rounded border border-sandDark">.ogg</code> files inside an <code class="bg-white px-1.5 py-0.5 rounded border border-sandDark">assets/</code> folder next to <code class="bg-white px-1.5 py-0.5 rounded border border-sandDark">index.html</code>:</p>
+                    <pre class="bg-charcoal text-sand p-3.5 rounded-xl text-xs font-mono overflow-x-auto leading-relaxed">my-yoga-studio/
+├── index.html          &lt;-- This web app file
+└── assets/             &lt;-- Extracted contents of "New fol/"
+    ├── act_armaroundneck.mp4
+    ├── act_armaroundneck_start.ogg
+    ├── act_catandcowpose.mp4
+    ├── act_catandcowpose_start.ogg
+    ├── ... (all 18 videos &amp; 18 start cues)
+    ├── act_empty_end.ogg
+    └── act_end_end.ogg</pre>
+                </div>
+
+                <div class="bg-sand rounded-2xl p-4 border border-sandDark">
+                    <h4 class="font-semibold text-charcoal mb-1.5 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-sage text-white text-xs flex items-center justify-center">2</span>
+                        Push to GitHub &amp; Enable Pages
+                    </h4>
+                    <ol class="list-decimal list-inside text-xs text-muted space-y-1.5 ml-1">
+                        <li>Create a new GitHub repository (e.g., <code class="text-charcoal">pranaflow-yoga</code>) and upload <code class="text-charcoal">index.html</code> and the <code class="text-charcoal">assets/</code> folder.</li>
+                        <li>Note: Total ZIP size is ~30.8 MB (well within GitHub's 100 MB per-file limit).</li>
+                        <li>Go to <strong>Settings → Pages</strong>, select branch <code class="text-charcoal">main</code> and folder <code class="text-charcoal">/ (root)</code>, then click <strong>Save</strong>.</li>
+                        <li>Once live, the app automatically detects your real <code class="text-charcoal">.mp4</code> videos and <code class="text-charcoal">.ogg</code> voiceovers!</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+                <button onclick="downloadHtmlSource()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sage hover:bg-sageDark text-white text-sm font-semibold transition flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Download index.html</span>
+                </button>
+                <button onclick="toggleDeployModal(false)" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sand hover:bg-sandDark text-charcoal text-sm font-semibold transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-sandDark/80 py-6 mt-12 bg-white/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted">
+            <div class="flex items-center gap-2">
+                <i data-lucide="flower-2" class="w-4 h-4 text-sage"></i>
+                <span><strong>PranaFlow Studio</strong> — Built for static GitHub Pages deployment</span>
+            </div>
+            <div>
+                18 Guided Exercises • Relative <code class="bg-sandDark/60 px-1.5 py-0.5 rounded">./assets/</code> Media Mapping
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC & POSE DATABASE                         -->
+    <!-- ========================================================= -->
+    <script>
+        // Complete Catalog of all 18 Exercises from "New fol.zip"
+        const POSES_DB = [
+            {
+                id: 'catandcowpose',
+                name: 'Cat and Cow Pose',
+                category: 'Spine & Mobility',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_catandcowpose.mp4',
+                audio: './assets/act_catandcowpose_start.ogg',
+                icon: 'waves',
+                description: 'A gentle flow between two poses that warms the spine and brings flexibility to the neck, shoulders, and torso.',
+                cue: 'Inhale as you arch your back and lift your chest; exhale as you round your spine.'
+            },
+            {
+                id: 'kneelingwriststretch',
+                name: 'Kneeling Wrist Stretch',
+                category: 'Upper Body & Wrists',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_kneelingwriststretch.mp4',
+                audio: './assets/act_kneelingwriststretch_start.ogg',
+                icon: 'hand',
+                description: 'Prepares and decompresses the wrists and forearms before weight-bearing planks or inversions.',
+                cue: 'Spread your fingers wide and gently lean back only to a comfortable stretch.'
+            },
+            {
+                id: 'armaroundneck',
+                name: 'Arm Around Neck Stretch',
+                category: 'Upper Body & Wrists',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_armaroundneck.mp4',
+                audio: './assets/act_armaroundneck_start.ogg',
+                icon: 'user-check',
+                description: 'Releases deep tension across the upper trapezius, cervical spine, and rear deltoids.',
+                cue: 'Keep both shoulders relaxed down away from your ears while breathing deeply.'
+            },
+            {
+                id: 'elevatedshoulderstretch',
+                name: 'Elevated Shoulder Stretch',
+                category: 'Upper Body & Wrists',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_elevatedshoulderstretch.mp4',
+                audio: './assets/act_elevatedshoulderstretch_start.ogg',
+                icon: 'arrow-up-circle',
+                description: 'Opens the thoracic spine, lats, and chest muscles to counteract rounded posture.',
+                cue: 'Allow your heart to melt softly toward the mat without overarching your lower back.'
+            },
+            {
+                id: 'dolphinplankpose',
+                name: 'Dolphin Plank Pose',
+                category: 'Core & Strength',
+                difficulty: 'Intermediate',
+                side: null,
+                video: './assets/act_dolphinplankpose.mp4',
+                audio: './assets/act_dolphinplankpose_start.ogg',
+                icon: 'shield',
+                description: 'Builds deep core stability, shoulder endurance, and full-body alignment on the forearms.',
+                cue: 'Press firmly through your forearms, engage your glutes, and draw your navel toward your spine.'
+            },
+            {
+                id: 'kneelbendingdolphinplankpose',
+                name: 'Kneel-Bending Dolphin Plank',
+                category: 'Core & Strength',
+                difficulty: 'Intermediate',
+                side: null,
+                video: './assets/act_kneelbendingdolphinplankpose.mp4',
+                audio: './assets/act_kneelbendingdolphinplankpose_start.ogg',
+                icon: 'activity',
+                description: 'Dynamic forearm plank variation alternating gentle knee taps to activate lower abdominals.',
+                cue: 'Keep your hips steady and level as your knees lightly tap and re-extend.'
+            },
+            {
+                id: 'dynamicelevatedpose',
+                name: 'Dynamic Elevated Pose',
+                category: 'Core & Strength',
+                difficulty: 'Intermediate',
+                side: null,
+                video: './assets/act_dynamicelevatedpose.mp4',
+                audio: './assets/act_dynamicelevatedpose_start.ogg',
+                icon: 'trending-up',
+                description: 'Elevates heart rate while strengthening the posterior chain, shoulders, and core stabilizers.',
+                cue: 'Move with controlled tempo rather than momentum; exhale at the peak of elevation.'
+            },
+            {
+                id: 'dynamiconeleggedlocust1r',
+                name: 'Dynamic One-Legged Locust (Right)',
+                category: 'Spine & Mobility',
+                difficulty: 'Intermediate',
+                side: 'Right Leg',
+                video: './assets/act_dynamiconeleggedlocust1r.mp4',
+                audio: './assets/act_dynamiconeleggedlocust1r_start.ogg',
+                icon: 'feather',
+                description: 'Prone back-body strengthener targeting the right glute, hamstring, and lumbar extensors.',
+                cue: 'Reach long through your right toes as you lift, keeping your hip bones grounded.'
+            },
+            {
+                id: 'dynamiconeleggedlocust2l',
+                name: 'Dynamic One-Legged Locust (Left)',
+                category: 'Spine & Mobility',
+                difficulty: 'Intermediate',
+                side: 'Left Leg',
+                video: './assets/act_dynamiconeleggedlocust2l.mp4',
+                audio: './assets/act_dynamiconeleggedlocust2l_start.ogg',
+                icon: 'feather',
+                description: 'Prone back-body strengthener targeting the left glute, hamstring, and lumbar extensors.',
+                cue: 'Lengthen the left leg before lifting and keep the back of your neck long.'
+            },
+            {
+                id: 'handonkneeshalfsquating',
+                name: 'Hand on Knees Half-Squatting',
+                category: 'Lower Body',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_handonkneeshalfsquating.mp4',
+                audio: './assets/act_handonkneeshalfsquating_start.ogg',
+                icon: 'chevrons-down',
+                description: 'Controlled half-squat repetitions that lubricate knee and hip joints while warming the quads.',
+                cue: 'Track your knees in line with your second toes and keep your chest lifted.'
+            },
+            {
+                id: 'handonkneeshalfsquatedcircling',
+                name: 'Hand on Knees Half-Squat Circling',
+                category: 'Lower Body',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_handonkneeshalfsquatedcircling.mp4',
+                audio: './assets/act_handonkneeshalfsquatedcircling_start.ogg',
+                icon: 'refresh-cw',
+                description: 'Gentle circular joint rotations in a supported half-squat to mobilize ankles, knees, and hips.',
+                cue: 'Make smooth, unhurried circles while keeping your feet firmly planted.'
+            },
+            {
+                id: 'elevatedheellifting',
+                name: 'Elevated Heel Lifting',
+                category: 'Lower Body',
+                difficulty: 'Beginner',
+                side: null,
+                video: './assets/act_elevatedheellifting.mp4',
+                audio: './assets/act_elevatedheellifting_start.ogg',
+                icon: 'arrow-up',
+                description: 'Strengthens calves, ankles, and foot arches while improving balance and proprioception.',
+                cue: 'Rise slowly onto the balls of your feet, pause briefly at the top, and lower with control.'
+            },
+            {
+                id: 'oneleggedseatedtwist1l',
+                name: 'One-Legged Seated Twist (Left)',
+                category: 'Spine & Mobility',
+                difficulty: 'Beginner',
+                side: 'Left Side',
+                video: './assets/act_oneleggedseatedtwist1l.mp4',
+                audio: './assets/act_oneleggedseatedtwist1l_start.ogg',
+                icon: 'rotate-ccw',
+                description: 'Seated spinal rotation to the left that massages abdominal organs and releases mid-back stiffness.',
+                cue: 'Inhale to lengthen your spine upward; exhale to deepen the twist from your ribs.'
+            },
+            {
+                id: 'oneleggedseatedtwist2r',
+                name: 'One-Legged Seated Twist (Right)',
+                category: 'Spine & Mobility',
+                difficulty: 'Beginner',
+                side: 'Right Side',
+                video: './assets/act_oneleggedseatedtwist2r.mp4',
+                audio: './assets/act_oneleggedseatedtwist2r_start.ogg',
+                icon: 'rotate-cw',
+                description: 'Seated spinal rotation to the right that restores rotational mobility and relieves lower back tension.',
+                cue: 'Keep both sit bones rooted evenly on the mat as you revolve to the right.'
+            },
+            {
+                id: 'supineleglocker1r',
+                name: 'Supine Leg Locker (Right)',
+                category: 'Lower Body',
+                difficulty: 'Beginner',
+                side: 'Right Leg',
+                video: './assets/act_supineleglocker1r.mp4',
+                audio: './assets/act_supineleglocker1r_start.ogg',
+                icon: 'minimize-2',
+                description: 'Supine hip and piriformis release hugging the right knee into the chest (Wind-Relieving Pose).',
+                cue: 'Relax your shoulders into the floor and draw your right thigh gently toward your ribs.'
+            },
+            {
+                id: 'supineleglocker2l',
+                name: 'Supine Leg Locker (Left)',
+                category: 'Lower Body',
+                difficulty: 'Beginner',
+                side: 'Left Leg',
+                video: './assets/act_supineleglocker2l.mp4',
+                audio: './assets/act_supineleglocker2l_start.ogg',
+                icon: 'minimize-2',
+                description: 'Supine hip and lower back decompression hugging the left knee gently toward the chest.',
+                cue: 'Keep your extended right leg active and breathe softly into your lower back.'
+            },
+            {
+                id: 'supineboundanglepose',
+                name: 'Supine Bound Angle Pose',
+                category: 'Restorative',
+                difficulty: 'All Levels',
+                side: null,
+                video: './assets/act_supineboundanglepose.mp4',
+                audio: './assets/act_supineboundanglepose_start.ogg',
+                icon: 'heart',
+                description: 'Restorative hip opener (Supta Baddha Konasana) with soles of the feet together and knees falling open.',
+                cue: 'Surrender the weight of your thighs to gravity and soften your jaw and belly.'
+            },
+            {
+                id: 'corpsepose',
+                name: 'Corpse Pose (Savasana)',
+                category: 'Restorative',
+                difficulty: 'All Levels',
+                side: null,
+                video: './assets/act_corpsepose.mp4',
+                audio: './assets/act_corpsepose_start.ogg',
+                icon: 'moon',
+                description: 'Final deep relaxation allowing your nervous system to integrate the benefits of your practice.',
+                cue: 'Let your feet fall open naturally, palms facing up, and release all effort.'
+            }
+        ];
+
+        // Session End Audio Cues from ZIP
+        const END_AUDIO_FILES = {
+            interval: './assets/act_empty_end.ogg',
+            session: './assets/act_end_end.ogg'
+        };
+
+        // Pre-built Curated Flows
+        const PRESET_ROUTINES = [
+            {
+                id: 'full-body',
+                name: 'Full Body Mobility & Flow',
+                poses: ['catandcowpose', 'elevatedshoulderstretch', 'dolphinplankpose', 'handonkneeshalfsquating', 'oneleggedseatedtwist1l', 'oneleggedseatedtwist2r', 'supineboundanglepose', 'corpsepose']
+            },
+            {
+                id: 'morning-spine',
+                name: 'Morning Wake-Up',
+                poses: ['catandcowpose', 'kneelingwriststretch', 'armaroundneck', 'elevatedheellifting', 'handonkneeshalfsquatedcircling', 'elevatedshoulderstretch']
+            },
+            {
+                id: 'core-strength',
+                name: 'Core & Back Strength',
+                poses: ['kneelingwriststretch', 'dolphinplankpose', 'kneelbendingdolphinplankpose', 'dynamicelevatedpose', 'dynamiconeleggedlocust1r', 'dynamiconeleggedlocust2l', 'corpsepose']
+            },
+            {
+                id: 'restorative-evening',
+                name: 'Restorative Cool Down',
+                poses: ['armaroundneck', 'oneleggedseatedtwist1l', 'oneleggedseatedtwist2r', 'supineleglocker1r', 'supineleglocker2l', 'supineboundanglepose', 'corpsepose']
+            }
+        ];
+
+        // Application State
+        let state = {
+            routineName: PRESET_ROUTINES[0].name,
+            queue: [...PRESET_ROUTINES[0].poses],
+            currentIndex: 0,
+            poseDuration: 45,
+            transitionDuration: 5,
+            timeRemaining: 45,
+            isPlaying: false,
+            isTransitioning: false,
+            audioEnabled: true,
+            timerInterval: null,
+            activeFilter: 'All'
+        };
+
+        // Helper: Lookup Pose by ID
+        function getPose(id) {
+            return POSES_DB.find(p => p.id === id) || POSES_DB[0];
+        }
+
+        // Helper: Format seconds as MM:SS
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        // Toast Notification System (Replaces alert)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-sage text-white' : 'bg-charcoal text-white';
+            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4 text-terracotta"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Gentle Acoustic Chime Fallback via Tone.js (when .ogg files aren't loaded yet)
+        async function playFallbackChime(isSessionEnd = false) {
+            if (!state.audioEnabled) return;
+            try {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.08, decay: 0.6, sustain: 0.1, release: 1.8 }
+                }).toDestination();
+                synth.volume.value = -10;
+                if (isSessionEnd) {
+                    synth.triggerAttackRelease(['C4', 'E4', 'G4', 'B4'], '2n');
+                } else {
+                    synth.triggerAttackRelease(['E4', 'B4'], '4n');
+                }
+            } catch (e) {
+                // Audio context blocked before interaction
+            }
+        }
+
+        // Play Pose Voiceover (.ogg) with graceful fallback
+        function playPoseAudio(pose) {
+            if (!state.audioEnabled) return;
+            const audioEl = document.getElementById('pose-audio');
+            audioEl.pause();
+            audioEl.src = pose.audio;
+            audioEl.load();
+
+            const playPromise = audioEl.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    // File not present yet (e.g., before GitHub upload) -> play soft meditation bell
+                    playFallbackChime(false);
+                });
+            }
+        }
+
+        // Play End Cue (.ogg) with graceful fallback
+        function playEndAudio(isFinalSessionEnd = false) {
+            if (!state.audioEnabled) return;
+            const endEl = document.getElementById('end-audio');
+            endEl.pause();
+            endEl.src = isFinalSessionEnd ? END_AUDIO_FILES.session : END_AUDIO_FILES.interval;
+            endEl.load();
+
+            const playPromise = endEl.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    playFallbackChime(isFinalSessionEnd);
+                });
+            }
+        }
+
+        // Load Current Pose Video & Metadata into Stage
+        function loadCurrentPose(autoTriggerAudio = false) {
+            if (state.queue.length === 0) return;
+
+            const pose = getPose(state.queue[state.currentIndex]);
+            const videoEl = document.getElementById('pose-video');
+            const fallbackEl = document.getElementById('video-fallback');
+            const statusPill = document.getElementById('media-status-pill');
+
+            // Update Text Metadata
+            document.getElementById('stage-step-pill').textContent = `Pose ${state.currentIndex + 1} of ${state.queue.length}`;
+            document.getElementById('current-pose-name').textContent = pose.name;
+            document.getElementById('current-pose-category').textContent = pose.category;
+            document.getElementById('current-pose-difficulty').textContent = pose.difficulty;
+            document.getElementById('current-pose-desc').textContent = pose.description;
+            document.getElementById('current-pose-cue').textContent = pose.cue;
+            document.getElementById('meta-video-file').textContent = pose.video.replace('./assets/', '');
+            document.getElementById('meta-audio-file').textContent = pose.audio.replace('./assets/', '');
+
+            // Side Pill
+            const sideEl = document.getElementById('current-pose-side');
+            if (pose.side) {
+                sideEl.textContent = pose.side;
+                sideEl.classList.remove('hidden');
+            } else {
+                sideEl.classList.add('hidden');
+            }
+
+            // Fallback Visual Content
+            document.getElementById('fallback-pose-name').textContent = pose.name;
+            document.getElementById('fallback-file-hint').textContent = `Asset path: ${pose.video}`;
+            document.getElementById('fallback-icon-box').innerHTML = `<i data-lucide="${pose.icon}" class="w-9 h-9 text-sand"></i>`;
+            lucide.createIcons();
+
+            // Attempt to load actual .mp4 video file from ./assets/
+            videoEl.classList.add('hidden');
+            fallbackEl.classList.remove('hidden');
+            statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Preview Stage</span>`;
+
+            videoEl.onloadeddata = () => {
+                fallbackEl.classList.add('hidden');
+                videoEl.classList.remove('hidden');
+                statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>HD Video Active</span>`;
+                if (state.isPlaying && !state.isTransitioning) {
+                    videoEl.play().catch(() => {});
+                }
+            };
+
+            videoEl.onerror = () => {
+                videoEl.classList.add('hidden');
+                fallbackEl.classList.remove('hidden');
+            };
+
+            videoEl.src = pose.video;
+            videoEl.load();
+
+            if (autoTriggerAudio && !state.isTransitioning) {
+                playPoseAudio(pose);
+            }
+
+            renderStudioQueue();
+            updateTimerUI();
+        }
+
+        // Update SVG Timer Ring & Readout
+        function updateTimerUI() {
+            const total = state.isTransitioning ? state.transitionDuration : state.poseDuration;
+            const ring = document.getElementById('timer-ring');
+            const circumference = 2 * Math.PI * 52; // 326.72
+            const progress = total > 0 ? state.timeRemaining / total : 0;
+            const offset = circumference * (1 - progress);
+
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = state.isTransitioning ? '#C86D51' : '#3D5A45';
+
+            document.getElementById('timer-display').textContent = formatTime(state.timeRemaining);
+            document.getElementById('timer-state-label').textContent = state.isTransitioning
+                ? 'Prepare'
+                : (state.isPlaying ? 'In Pose' : 'Paused');
+
+            const playBtnText = document.getElementById('play-pause-text');
+            const playBtnIcon = document.getElementById('play-pause-icon');
+            if (state.isPlaying) {
+                playBtnText.textContent = 'Pause';
+                playBtnIcon.setAttribute('data-lucide', 'pause');
+            } else {
+                playBtnText.textContent = state.timeRemaining === state.poseDuration && state.currentIndex === 0 ? 'Start Flow' : 'Resume';
+                playBtnIcon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        // Start / Pause Toggle
+        function togglePlayPause() {
+            if (state.queue.length === 0) {
+                showToast('Add at least one pose to your sequence first.');
+                return;
+            }
+
+            document.getElementById('complete-overlay').classList.add('hidden');
+
+            if (state.isPlaying) {
+                // Pause
+                state.isPlaying = false;
+                clearInterval(state.timerInterval);
+                document.getElementById('pose-video').pause();
+                document.getElementById('pose-audio').pause();
+            } else {
+                // Play
+                state.isPlaying = true;
+                const videoEl = document.getElementById('pose-video');
+                if (!videoEl.classList.contains('hidden') && !state.isTransitioning) {
+                    videoEl.play().catch(() => {});
+                }
+                // Trigger start audio if beginning a pose cleanly
+                if (!state.isTransitioning && state.timeRemaining === state.poseDuration) {
+                    playPoseAudio(getPose(state.queue[state.currentIndex]));
+                }
+                startTickLoop();
+            }
+            updateTimerUI();
+        }
+
+        // Core 1-Second Interval Timer
+        function startTickLoop() {
+            clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                if (!state.isPlaying) return;
+
+                if (state.timeRemaining > 1) {
+                    state.timeRemaining--;
+                    if (state.isTransitioning) {
+                        document.getElementById('transition-countdown').textContent = state.timeRemaining;
+                    }
+                    updateTimerUI();
+                } else {
+                    // Phase finished
+                    if (state.isTransitioning) {
+                        // Transition finished -> Begin Pose
+                        state.isTransitioning = false;
+                        document.getElementById('transition-overlay').classList.add('hidden');
+                        state.timeRemaining = state.poseDuration;
+                        loadCurrentPose(true);
+                        const videoEl = document.getElementById('pose-video');
+                        if (!videoEl.classList.contains('hidden')) {
+                            videoEl.play().catch(() => {});
+                        }
+                    } else {
+                        // Pose finished -> Advance to next pose or complete session
+                        if (state.currentIndex < state.queue.length - 1) {
+                            playEndAudio(false);
+                            advanceToPose(state.currentIndex + 1, true);
+                        } else {
+                            completeSession();
+                        }
+                    }
+                }
+            }, 1000);
+        }
+
+        // Advance to Specific Pose Index
+        function advanceToPose(newIndex, useTransition = false) {
+            state.currentIndex = newIndex;
+            document.getElementById('complete-overlay').classList.add('hidden');
+
+            if (useTransition && state.transitionDuration > 0 && state.isPlaying) {
+                state.isTransitioning = true;
+                state.timeRemaining = state.transitionDuration;
+                const nextPose = getPose(state.queue[state.currentIndex]);
+                document.getElementById('next-pose-title').textContent = nextPose.name;
+                document.getElementById('transition-countdown').textContent = state.timeRemaining;
+                document.getElementById('transition-overlay').classList.remove('hidden');
+                document.getElementById('pose-video').pause();
+                loadCurrentPose(false);
+            } else {
+                state.isTransitioning = false;
+                document.getElementById('transition-overlay').classList.add('hidden');
+                state.timeRemaining = state.poseDuration;
+                loadCurrentPose(state.isPlaying);
+            }
+            updateTimerUI();
+        }
+
+        function skipTransition() {
+            if (!state.isTransitioning) return;
+            state.isTransitioning = false;
+            document.getElementById('transition-overlay').classList.add('hidden');
+            state.timeRemaining = state.poseDuration;
+            loadCurrentPose(true);
+            updateTimerUI();
+        }
+
+        function nextPose() {
+            if (state.currentIndex < state.queue.length - 1) {
+                advanceToPose(state.currentIndex + 1, false);
+            } else {
+                completeSession();
+            }
+        }
+
+        function prevPose() {
+            if (state.currentIndex > 0) {
+                advanceToPose(state.currentIndex - 1, false);
+            } else {
+                advanceToPose(0, false);
+            }
+        }
+
+        function completeSession() {
+            state.isPlaying = false;
+            state.isTransitioning = false;
+            clearInterval(state.timerInterval);
+            document.getElementById('pose-video').pause();
+            document.getElementById('transition-overlay').classList.add('hidden');
+            document.getElementById('complete-overlay').classList.remove('hidden');
+            playEndAudio(true);
+            updateTimerUI();
+        }
+
+        function restartSession() {
+            document.getElementById('complete-overlay').classList.add('hidden');
+            state.currentIndex = 0;
+            state.timeRemaining = state.poseDuration;
+            state.isPlaying = true;
+            loadCurrentPose(true);
+            startTickLoop();
+            updateTimerUI();
+        }
+
+        // Settings Controls
+        function setPoseDuration(sec) {
+            state.poseDuration = sec;
+            if (!state.isTransitioning) {
+                state.timeRemaining = sec;
+            }
+            document.querySelectorAll('.dur-btn').forEach(btn => {
+                const active = Number(btn.dataset.sec) === sec;
+                btn.className = active
+                    ? 'dur-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sage shadow-sm'
+                    : 'dur-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal';
+            });
+            updateTimerUI();
+            renderStudioQueue();
+        }
+
+        function setTransitionDuration(sec) {
+            state.transitionDuration = sec;
+            document.querySelectorAll('.trans-btn').forEach(btn => {
+                const active = Number(btn.dataset.sec) === sec;
+                btn.className = active
+                    ? 'trans-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sage shadow-sm'
+                    : 'trans-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-muted hover:text-charcoal';
+            });
+            renderStudioQueue();
+        }
+
+        function toggleAudioCues() {
+            state.audioEnabled = !state.audioEnabled;
+            const btn = document.getElementById('audio-toggle-btn');
+            const label = document.getElementById('audio-toggle-label');
+            if (state.audioEnabled) {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-sageLight text-sage text-xs font-semibold flex items-center gap-1.5 transition';
+                label.textContent = 'Enabled';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-xl bg-sand text-muted text-xs font-semibold flex items-center gap-1.5 transition';
+                label.textContent = 'Muted';
+                document.getElementById('pose-audio').pause();
+            }
+        }
+
+        // Render Preset Routine Pills
+        function renderPresets() {
+            const container = document.getElementById('preset-buttons');
+            container.innerHTML = PRESET_ROUTINES.map(preset => {
+                const isSelected = state.routineName === preset.name;
+                return `
+                    <button onclick="selectPreset('${preset.id}')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+                        isSelected
+                            ? 'bg-sage text-white shadow-sm'
+                            : 'bg-sand hover:bg-sandDark text-charcoal'
+                    }">
+                        ${preset.name}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPreset(presetId) {
+            const preset = PRESET_ROUTINES.find(p => p.id === presetId);
+            if (!preset) return;
+            state.isPlaying = false;
+            state.isTransitioning = false;
+            clearInterval(state.timerInterval);
+            document.getElementById('transition-overlay').classList.add('hidden');
+            document.getElementById('complete-overlay').classList.add('hidden');
+
+            state.routineName = preset.name;
+            state.queue = [...preset.poses];
+            state.currentIndex = 0;
+            state.timeRemaining = state.poseDuration;
+
+            document.getElementById('active-routine-title').textContent = preset.name;
+            document.getElementById('queue-badge').textContent = state.queue.length;
+            renderPresets();
+            loadCurrentPose(false);
+            renderBuilder();
+            showToast(`Loaded "${preset.name}" (${preset.poses.length} poses)`);
+        }
+
+        // Render Studio Queue List
+        function renderStudioQueue() {
+            const list = document.getElementById('studio-queue-list');
+            const totalSeconds = state.queue.length * state.poseDuration + Math.max(0, state.queue.length - 1) * state.transitionDuration;
+            const mins = Math.max(1, Math.round(totalSeconds / 60));
+            document.getElementById('total-time-badge').textContent = `~${mins} min${mins > 1 ? 's' : ''}`;
+            document.getElementById('queue-badge').textContent = state.queue.length;
+
+            list.innerHTML = state.queue.map((poseId, idx) => {
+                const pose = getPose(poseId);
+                const isCurrent = idx === state.currentIndex;
+                return `
+                    <button onclick="jumpToQueueIndex(${idx})" class="w-full text-left p-2.5 rounded-2xl flex items-center justify-between gap-3 transition ${
+                        isCurrent
+                            ? 'bg-sageLight border border-sage/30 text-charcoal'
+                            : 'hover:bg-sand text-muted hover:text-charcoal'
+                    }">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                                isCurrent ? 'bg-sage text-white' : 'bg-sandDark text-charcoal'
+                            }">${idx + 1}</span>
+                            <span class="text-xs sm:text-sm font-medium truncate ${isCurrent ? 'font-semibold text-sageDark' : ''}">${pose.name}</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-muted shrink-0">${state.poseDuration}s</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function jumpToQueueIndex(idx) {
+            advanceToPose(idx, false);
+        }
+
+        // Render All 18 Poses Library
+        function filterLibrary(category) {
+            state.activeFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const active = btn.dataset.cat === category;
+                btn.className = active
+                    ? 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-sage text-white shadow-sm'
+                    : 'filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-muted hover:text-charcoal border border-sandDark';
+            });
+            renderLibrary();
+        }
+
+        function renderLibrary() {
+            const grid = document.getElementById('library-grid');
+            const filtered = state.activeFilter === 'All'
+                ? POSES_DB
+                : POSES_DB.filter(p => p.category === state.activeFilter);
+
+            grid.innerHTML = filtered.map(pose => `
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-sandDark/80 flex flex-col justify-between hover:border-sage/40 transition">
+                    <div>
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-2xl bg-sageLight text-sage flex items-center justify-center shrink-0">
+                                <i data-lucide="${pose.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <div class="flex flex-wrap justify-end gap-1.5">
+                                <span class="px-2.5 py-1 rounded-lg bg-sand text-muted text-[11px] font-semibold">${pose.category}</span>
+                                ${pose.side ? `<span class="px-2.5 py-1 rounded-lg bg-terracotta/15 text-terracotta text-[11px] font-semibold">${pose.side}</span>` : ''}
+                            </div>
+                        </div>
+                        <h3 class="font-serif text-lg font-semibold text-charcoal mb-1.5">${pose.name}</h3>
+                        <p class="text-xs text-muted leading-relaxed mb-4">${pose.description}</p>
+                    </div>
+
+                    <div class="space-y-3 pt-3 border-t border-sandDark/60">
+                        <div class="text-[11px] font-mono text-muted truncate bg-sand px-2.5 py-1.5 rounded-lg">
+                            ${pose.video.replace('./assets/', '')}
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="practiceSinglePose('${pose.id}')" class="flex-1 py-2 px-3 rounded-xl bg-sage hover:bg-sageDark text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                                <span>Practice Now</span>
+                            </button>
+                            <button onclick="addPoseToQueue('${pose.id}')" class="py-2 px-3 rounded-xl bg-sand hover:bg-sandDark text-charcoal text-xs font-semibold transition flex items-center gap-1" title="Add to Custom Flow">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Queue</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function practiceSinglePose(poseId) {
+            const pose = getPose(poseId);
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            state.routineName = `Single Pose: ${pose.name}`;
+            state.queue = [poseId];
+            state.currentIndex = 0;
+            state.timeRemaining = state.poseDuration;
+            document.getElementById('active-routine-title').textContent = state.routineName;
+            renderPresets();
+            loadCurrentPose(false);
+            switchView('studio');
+            togglePlayPause();
+        }
+
+        function addPoseToQueue(poseId) {
+            const pose = getPose(poseId);
+            state.queue.push(poseId);
+            state.routineName = 'Custom Sequence';
+            document.getElementById('active-routine-title').textContent = state.routineName;
+            renderPresets();
+            renderStudioQueue();
+            renderBuilder();
+            showToast(`Added "${pose.name}" to your sequence`);
+        }
+
+        // Custom Flow Builder Logic
+        function renderBuilder() {
+            const availEl = document.getElementById('builder-available-list');
+            const selEl = document.getElementById('builder-selected-list');
+            document.getElementById('builder-count-label').textContent = `${state.queue.length} Pose${state.queue.length === 1 ? '' : 's'}`;
+
+            availEl.innerHTML = POSES_DB.map(pose => `
+                <div class="p-3 rounded-2xl bg-sand/70 border border-sandDark flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-semibold text-charcoal truncate">${pose.name}</div>
+                        <div class="text-[11px] text-muted">${pose.category}</div>
+                    </div>
+                    <button onclick="addPoseToQueue('${pose.id}')" class="p-2 rounded-xl bg-white hover:bg-sage hover:text-white text-sage shadow-sm transition shrink-0" title="Add Pose">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+
+            if (state.queue.length === 0) {
+                selEl.innerHTML = `
+                    <div class="text-center py-12 text-muted text-sm border-2 border-dashed border-sandDark rounded-2xl">
+                        Your sequence is empty. Click <strong>+</strong> on any pose to build your flow.
+                    </div>
+                `;
+            } else {
+                selEl.innerHTML = state.queue.map((poseId, idx) => {
+                    const pose = getPose(poseId);
+                    return `
+                        <div class="p-3 rounded-2xl bg-sand border border-sandDark flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-6 h-6 rounded-lg bg-sage text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                <span class="text-xs sm:text-sm font-medium text-charcoal truncate">${pose.name}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button onclick="moveQueueItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-white disabled:opacity-30 text-charcoal">
+                                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="moveQueueItem(${idx}, 1)" ${idx === state.queue.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg hover:bg-white disabled:opacity-30 text-charcoal">
+                                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="removeQueueItem(${idx})" class="p-1.5 rounded-lg hover:bg-terracotta hover:text-white text-muted transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function moveQueueItem(index, dir) {
+            const target = index + dir;
+            if (target < 0 || target >= state.queue.length) return;
+            const temp = state.queue[index];
+            state.queue[index] = state.queue[target];
+            state.queue[target] = temp;
+            state.routineName = 'Custom Sequence';
+            renderBuilder();
+            renderStudioQueue();
+        }
+
+        function removeQueueItem(index) {
+            state.queue.splice(index, 1);
+            if (state.currentIndex >= state.queue.length) {
+                state.currentIndex = Math.max(0, state.queue.length - 1);
+            }
+            state.routineName = 'Custom Sequence';
+            renderBuilder();
+            renderStudioQueue();
+        }
+
+        function clearCustomQueue() {
+            state.queue = [];
+            state.currentIndex = 0;
+            renderBuilder();
+            renderStudioQueue();
+        }
+
+        function startCustomFlow() {
+            if (state.queue.length === 0) {
+                showToast('Please add at least one pose to your flow.');
+                return;
+            }
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            state.currentIndex = 0;
+            state.timeRemaining = state.poseDuration;
+            document.getElementById('active-routine-title').textContent = state.routineName;
+            loadCurrentPose(false);
+            switchView('studio');
+            togglePlayPause();
+        }
+
+        // View Switcher
+        function switchView(viewName) {
+            ['studio', 'library', 'builder'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+                const navBtn = document.getElementById(`nav-${v}`);
+                if (v === viewName) {
+                    navBtn.className = 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all bg-white text-sage shadow-sm flex items-center gap-2';
+                } else {
+                    navBtn.className = 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all text-muted hover:text-charcoal flex items-center gap-2';
+                }
+            });
+            if (viewName === 'builder') renderBuilder();
+            if (viewName === 'library') renderLibrary();
+        }
+
+        // GitHub Pages Deploy Modal & One-Click HTML Download
+        function toggleDeployModal(show) {
+            document.getElementById('deploy-modal').classList.toggle('hidden', !show);
+        }
+
+        function downloadHtmlSource() {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded index.html ready for GitHub Pages!', 'success');
+        }
+
+        // Initialize App on Window Load
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderPresets();
+            renderLibrary();
+            renderBuilder();
+            loadCurrentPose(false);
+        });
+    </script>
+</body>
+</html>
