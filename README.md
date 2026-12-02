@@ -1,4 +1,4 @@
-# Project 2 — PranaFlow: Guided Yoga Studio (Static Web App)
+# PranaFlow: Guided Yoga Studio (Static Web App)
  
 ## Problem Statement
 Following a yoga routine at home usually means pausing videos, watching the
