@@ -60,7 +60,7 @@ flowchart LR
  
 | Screen | Description |
 |---|---|
-| ![Practice screen](pranaflow/docs/images/1.png) | Video player, timer controls and session sequence |
+| ![Practice screen](pranaflow/public/assets/1.png) | Video player, timer controls and session sequence |
  
 ## Media Contract
  
